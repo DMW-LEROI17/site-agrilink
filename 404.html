@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Page introuvable (404) | AGRILINK</title>
+<meta name="robots" content="noindex, follow">
+<meta name="description" content="La page demandée n’existe pas ou a été déplacée. Retournez à la marketplace agricole AGRILINK.">
+<meta name="theme-color" content="#0f3d2e">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="assets/images/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" referrerpolicy="no-referrer">
+<link rel="stylesheet" href="assets/css/styles.css">
+<style>
+  .err-wrap { min-height: 100vh; display: grid; place-items: center; padding: 40px 20px; }
+  .err-card {
+    max-width: 720px; width: 100%; text-align: center;
+    background: var(--surface); border: 1px solid var(--line-soft);
+    border-radius: var(--radius-xl); padding: clamp(28px, 5vw, 52px);
+    box-shadow: var(--shadow-md);
+  }
+  .err-badge {
+    display: inline-grid; place-items: center; width: 76px; height: 76px;
+    border-radius: 50%; margin-bottom: 18px;
+    background: var(--brand-100); color: var(--brand-700); font-size: 1.9rem;
+  }
+  .err-code { font-family: var(--font-display); font-size: clamp(3.4rem, 9vw, 5.6rem); font-weight: 800; line-height: 1; color: var(--brand-800); letter-spacing: -.05em; }
+  .err-card h1 { font-size: clamp(1.3rem, 2.6vw, 1.8rem); margin: 8px 0 10px; }
+  .err-card p { color: var(--muted); font-size: .95rem; max-width: 46ch; margin-inline: auto; }
+  .err-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 26px; }
+  .err-links { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--line-soft); display: flex; gap: 10px 22px; justify-content: center; flex-wrap: wrap; font-size: .84rem; }
+  .err-links a { color: var(--ink-soft); font-weight: 600; }
+  .err-links a:hover { color: var(--brand-700); }
+  .err-brand { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 24px; }
+  .err-brand img { width: 40px; height: 40px; border-radius: 50%; }
+  .err-brand strong { font-family: var(--font-display); color: var(--brand-800); letter-spacing: -.02em; font-size: 1.1rem; }
+</style>
+</head>
+<body>
+<div class="err-wrap">
+  <div class="err-card">
+    <div class="err-brand">
+      <img src="assets/images/logo-mark.png" alt="Emblème AGRILINK">
+      <strong>AGRILINK</strong>
+    </div>
+    <span class="err-badge"><i class="fa-solid fa-seedling" aria-hidden="true"></i></span>
+    <div class="err-code">404</div>
+    <h1>Cette page a quitté le champ</h1>
+    <p>Le lien est peut-être erroné, ou la page a été déplacée. Retrouvez les produits, intrants et services agricoles depuis l’accueil.</p>
+    <div class="err-actions">
+      <a class="btn btn-primary btn-lg" href="index.html"><i class="fa-solid fa-house" aria-hidden="true"></i> Retour à l’accueil</a>
+      <a class="btn btn-ghost btn-lg" href="index.html#/marketplace"><i class="fa-solid fa-store" aria-hidden="true"></i> Voir la marketplace</a>
+    </div>
+    <div class="err-links">
+      <a href="index.html#/phyto">Intrants &amp; semences</a>
+      <a href="index.html#/logistic">Logistique</a>
+      <a href="index.html#/blog">Blog</a>
+      <a href="index.html#/support">Aide</a>
+      <a href="https://wa.me/237671355725" target="_blank" rel="noopener">WhatsApp</a>
+    </div>
+  </div>
+</div>
+</body>
+</html>

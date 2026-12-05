@@ -1,4 +1,6 @@
-﻿# 🌾 AgriMarket Cameroun - AGRILINK V1
+# 🌾 AgriMarket Cameroun - AGRILINK V1
+
+> **Refonte 2026 du site public** : `index.html` est désormais composé de `assets/` (CSS, JS, photos optimisées) et s'accompagne du manifeste PWA, du service worker, des favicons, d'une page 404 et des fichiers SEO. Le détail des placements d'images et des correctifs se trouve dans **[REFONTE.md](REFONTE.md)**.
 
 ## Application Web de Marketplace Agricole
 

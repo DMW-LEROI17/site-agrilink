@@ -1,0 +1,54 @@
+{
+  "name": "AGRILINK — Marketplace agricole du Cameroun",
+  "short_name": "AGRILINK",
+  "description": "Achetez et vendez vos produits agricoles au Cameroun : produits frais, intrants certifiés, financement, logistique et paiement Mobile Money.",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f6faf7",
+  "theme_color": "#0f3d2e",
+  "categories": ["business", "shopping", "food"],
+  "icons": [
+    {
+      "src": "assets/images/logo-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/images/logo-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/images/logo-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Marketplace",
+      "short_name": "Marché",
+      "url": "./index.html#/marketplace",
+      "icons": [{ "src": "assets/images/logo-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Mon panier",
+      "short_name": "Panier",
+      "url": "./index.html#/cart",
+      "icons": [{ "src": "assets/images/logo-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Support",
+      "short_name": "Aide",
+      "url": "./index.html#/support",
+      "icons": [{ "src": "assets/images/logo-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

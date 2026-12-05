@@ -2,16 +2,16 @@
   publish = "."
   command = "echo 'Static site ready'"
 
+# Proxy API (conservé pour compatibilité backend)
 [[redirects]]
   from = "/api/*"
   to = "https://api.agrimarket.cm/backend/index.php?path=:splat"
   status = 200
   force = true
 
-[[redirects]]
-  from = "/*"
-  to = "/index.html"
-  status = 200
+# Le site utilise un routage par ancre (#/marketplace).
+# Les fichiers inexistants renvoient donc la page 404 personnalisée
+# (Netlify la sert automatiquement, statut 404).
 
 [context.production]
   environment = { AGRIMARKET_API = "https://api.agrimarket.cm/backend/index.php?path=" }
@@ -21,3 +21,33 @@
 
 [context.branch-deploy]
   environment = { AGRIMARKET_API = "http://localhost/agrimarket/backend/index.php?path=" }
+
+# --- En-têtes de sécurité et de cache -------------------------------------
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "SAMEORIGIN"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "geolocation=(self), camera=(), microphone=()"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json"
+    Cache-Control = "public, max-age=86400"
