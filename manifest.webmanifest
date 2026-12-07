@@ -1,16 +1,19 @@
 {
+  "id": "/",
   "name": "AGRILINK — Marketplace agricole du Cameroun",
   "short_name": "AGRILINK",
-  "description": "Achetez et vendez vos produits agricoles au Cameroun : produits frais, intrants certifiés, financement, logistique et paiement Mobile Money.",
+  "description": "Achetez et vendez vos produits agricoles dans les 10 régions du Cameroun : produits frais, intrants certifiés, financement, logistique et paiement Mobile Money.",
   "lang": "fr",
   "dir": "ltr",
-  "start_url": "./index.html",
+  "start_url": "./index.html?source=pwa",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait-primary",
   "background_color": "#f6faf7",
   "theme_color": "#0f3d2e",
   "categories": ["business", "shopping", "food"],
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "assets/images/logo-192.png",
@@ -25,7 +28,7 @@
       "purpose": "any"
     },
     {
-      "src": "assets/images/logo-512.png",
+      "src": "assets/images/icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
@@ -35,7 +38,15 @@
     {
       "name": "Marketplace",
       "short_name": "Marché",
+      "description": "Parcourir les produits agricoles",
       "url": "./index.html#/marketplace",
+      "icons": [{ "src": "assets/images/logo-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Carte des producteurs",
+      "short_name": "Carte",
+      "description": "Trouver les vendeurs proches de ma position",
+      "url": "./index.html#/map",
       "icons": [{ "src": "assets/images/logo-192.png", "sizes": "192x192" }]
     },
     {
@@ -45,9 +56,10 @@
       "icons": [{ "src": "assets/images/logo-192.png", "sizes": "192x192" }]
     },
     {
-      "name": "Support",
-      "short_name": "Aide",
-      "url": "./index.html#/support",
+      "name": "Financement",
+      "short_name": "Financer",
+      "description": "Soumettre un projet agricole",
+      "url": "./index.html#/finance",
       "icons": [{ "src": "assets/images/logo-192.png", "sizes": "192x192" }]
     }
   ]

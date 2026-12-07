@@ -2,7 +2,7 @@
    Stratégie : cache-first pour les ressources statiques, network-first pour les pages.
    Permet le mode hors ligne annoncé dans l'interface. */
 
-const VERSION = 'agrilink-v3.0.0';
+const VERSION = 'agrilink-v3.1.1';
 const CORE_CACHE = `${VERSION}-core`;
 const IMG_CACHE = `${VERSION}-images`;
 
@@ -14,8 +14,13 @@ const CORE_ASSETS = [
   './assets/css/styles.css',
   './assets/js/app.js',
   './assets/images/logo-mark.png',
+  './assets/images/logo-full.png',
   './assets/images/logo-192.png',
-  './assets/images/hero-farm-sunrise.jpg',
+  './assets/images/logo-512.png',
+  './assets/images/icon-maskable-512.png',
+  './assets/images/hero-field.jpg',
+  './assets/images/hero-field-960.jpg',
+  './assets/images/field-sunrise.jpg',
   './assets/images/og-image.jpg',
   './assets/images/products/tomates.jpg',
   './assets/images/products/riz.jpg',

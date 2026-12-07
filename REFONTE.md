@@ -1,6 +1,17 @@
 # Refonte du site AGRILINK — décembre 2026
 
-Refonte complète de la vitrine et de la marketplace : design professionnel, intégration des 19 visuels fournis, correction des fonctionnalités incomplètes et ajout des fichiers manquants (PWA, SEO, 404).
+Refonte complète de la vitrine et de la marketplace : design professionnel, intégration des visuels fournis, correction des fonctionnalités incomplètes et ajout des fichiers manquants (PWA, SEO, 404).
+
+> **Mise à jour du 7 décembre 2026 — retours utilisateurs et tests terrain**
+>
+> 1. **Régions** : les 10 régions du Cameroun sont disponibles dans tous les filtres et formulaires (Adamaoua, Centre, Est, Extrême-Nord, Littoral, Nord, Nord-Ouest, Ouest, Sud, Sud-Ouest).
+> 2. **Livraison** : le message est désormais « Livraison partout au Cameroun (24 h à 72 h selon la région) » — bandeau, section confiance, fiche produit, panier, FAQ et meta descriptions.
+> 3. **Géolocalisation** : bouton « Me localiser » (accueil, marketplace, carte). L’API `navigator.geolocation` détecte la région la plus proche, filtre les produits, les trie par distance et affiche une mini-carte Leaflet/OpenStreetMap. La région est mémorisée.
+> 4. **Financement** : formulaire complet sur le site (nom, email, téléphone, région, montant, type, description, **upload de document**). Enregistrement en `localStorage`, message de succès avec référence, suivi « Mes projets soumis » — **plus aucune redirection WhatsApp**.
+> 5. **Photo d’accueil** : remplacée par une photographie réelle (Unsplash, licence libre) d’agricultrices récoltant le manioc, affichée en plein écran avec dégradé de lisibilité.
+> 6. **Installation PWA** : bandeau persistant sur mobile, bouton dans le menu, `beforeinstallprompt`, guide illustré iOS (Partager → Sur l’écran d’accueil), icônes 192/512 + maskable et **QR code sur desktop**.
+> 7. **Audit** : liens internes/externes vérifiés, 13 vues testées automatiquement, captures desktop/mobile/sombre.
+> 8. **Logo officiel** : le vrai logo AGRILINK (emblème, mot-symbole et signature « Connecter · Produire · Prospérer ») remplace l’ancien emblème. Décliné en favicons, icônes PWA et version complète pour le pied de page.
 
 ---
 
@@ -11,7 +22,7 @@ Tableau de correspondance : **fichier d'origine → fichier final → emplacemen
 
 | # | Image d'origine | Fichier final | Emplacement |
 |---|---|---|---|
-| 1 | `WhatsApp Image 2026-12-05 at 13.26.52 (1).jpeg` | `hero-farm-sunrise.jpg` | **Hero de l'accueil** (grand visuel encadré) + image `og:image` Open Graph |
+| 1 | `WhatsApp Image 2026-12-05 at 13.26.52 (1).jpeg` | `field-sunrise.jpg` | Article **« Irrigation goutte à goutte »** (le hero utilise désormais une photo réelle Unsplash, voir plus bas) |
 | 2 | `WhatsApp Image 2026-12-05 at 13.26.52 (2).jpeg` | `market-stall-produce.jpg` | Carte catégorie **« Marché de gros »** ; section « Devenir vendeur » de la marketplace |
 | 3 | `WhatsApp Image 2026-12-05 at 13.26.52 (3).jpeg` | `inputs-fertilizers.jpg` | Carte catégorie **« Intrants & semences »** ; encart de la section Intrants ; **bannière de la page Intrants** ; fiche Engrais NPK |
 | 4 | `WhatsApp Image 2026-12-05 at 13.26.52.jpeg` | `harvest-women-beans.jpg` | Bande **« Notre impact »** (fond) ; **bannière Financement** ; article « Subventions agricoles » |
@@ -29,7 +40,7 @@ Tableau de correspondance : **fichier d'origine → fichier final → emplacemen
 | 16 | `WhatsApp Image 2026-12-05 at 13.26.56 (2).jpeg` | `agronomist-tablet.jpg` | Histoire **« Éric, agronome »** ; **bannière Forum** |
 | 17 | `WhatsApp Image 2026-12-05 at 13.26.56 (3).jpeg` | `export-truck-vegetables.jpg` | Carte service **« Camions & export »** |
 | 18 | `WhatsApp Image 2026-12-05 at 13.26.56.jpeg` | `farmer-pepper-field.jpg` | **Bannière Blog** ; portrait de la carte flottante du hero |
-| 19 | `JOEL.png` | `logo-mark.png`, `logo-192.png`, `logo-512.png`, `apple-touch-icon.png`, `favicon-32.png`, `favicon-16.png`, `favicon.ico` | Logo du header et du footer, favicons, icônes PWA |
+| 19 | Logo officiel AGRILINK (`image.png`) | `logo-mark.png`, `logo-full.png`, `logo-192.png`, `logo-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`, `favicon-32.png`, `favicon-16.png`, `favicon.ico` | Emblème du header, **logo complet dans le pied de page et la section d’installation**, favicons, icônes PWA (dont maskable) |
 
 ### Vignettes produits (recadrées dans les photos)
 
@@ -43,6 +54,15 @@ Tableau de correspondance : **fichier d'origine → fichier final → emplacemen
 | `products/manioc.jpg` | `farmer-cassava-field.jpg` | Manioc frais |
 
 > Les produits sans photo dédiée (poulet, œufs) utilisent une vignette illustrée cohérente avec la charte (icône sur fond dégradé).
+
+### Photo d'accueil
+
+- `hero-field.jpg` / `hero-field-960.jpg` — *Women farming cassava in Sierra Leone*, photographie d’**Annie Spratt** sur Unsplash, utilisée sous **Unsplash License** (gratuite pour un usage commercial, sans attribution obligatoire). L’attribution est conservée ici par courtoisie.
+- L’image est servie en `srcset` (960 px / 1920 px) et préchargée pour un affichage immédiat.
+
+### Fichiers ajoutés lors de la mise à jour
+
+`assets/images/hero-field.jpg`, `hero-field-960.jpg`, `field-sunrise.jpg`, `logo-full.png`, `icon-maskable-512.png`, `assets/js/app.js` (géolocalisation, financement, PWA), `REFONTE.md`.
 
 ---
 

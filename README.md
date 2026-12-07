@@ -1,6 +1,8 @@
 # 🌾 AgriMarket Cameroun - AGRILINK V1
 
 > **Refonte 2026 du site public** : `index.html` est désormais composé de `assets/` (CSS, JS, photos optimisées) et s'accompagne du manifeste PWA, du service worker, des favicons, d'une page 404 et des fichiers SEO. Le détail des placements d'images et des correctifs se trouve dans **[REFONTE.md](REFONTE.md)**.
+>
+> **Mise à jour du 7 décembre 2026** : logo officiel AGRILINK, photo d'accueil réelle, les 10 régions du Cameroun, géolocalisation avec carte, formulaire de financement traité sur le site (avec upload), message de livraison 24–72 h et installation PWA guidée (Android / iOS / QR code). Détail complet dans [REFONTE.md](REFONTE.md).
 
 ## Application Web de Marketplace Agricole
 

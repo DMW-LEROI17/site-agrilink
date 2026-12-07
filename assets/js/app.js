@@ -14,11 +14,27 @@ const CFG = {
   email: 'agri3link@gmail.com',
   currency: 'FCFA',
   deliveryFee: 500,
-  commission: '3 %'
+  commission: '3 %',
+  deliveryLabel: '24–72 h'
 };
 
+/* Les 10 régions du Cameroun, avec un point de repère pour la géolocalisation. */
+const REGIONS = [
+  { name: 'Adamaoua', lat: 7.316, lng: 13.583 },
+  { name: 'Centre', lat: 4.573, lng: 11.752 },
+  { name: 'Est', lat: 4.000, lng: 14.000 },
+  { name: 'Extrême-Nord', lat: 11.000, lng: 14.600 },
+  { name: 'Littoral', lat: 4.200, lng: 9.900 },
+  { name: 'Nord', lat: 8.800, lng: 13.900 },
+  { name: 'Nord-Ouest', lat: 6.200, lng: 10.400 },
+  { name: 'Ouest', lat: 5.500, lng: 10.600 },
+  { name: 'Sud', lat: 2.800, lng: 11.600 },
+  { name: 'Sud-Ouest', lat: 4.900, lng: 9.300 }
+];
+const REGION_NAMES = REGIONS.map(r => r.name);
+
 const IMG = {
-  hero: 'assets/images/hero-farm-sunrise.jpg',
+  hero: 'assets/images/hero-field.jpg',
   marketGrid: 'assets/images/market-produce-grid.jpg',
   marketStall: 'assets/images/market-stall-produce.jpg',
   grains: 'assets/images/market-baskets-grains.jpg',
@@ -36,6 +52,7 @@ const IMG = {
   tablet: 'assets/images/agronomist-tablet.jpg',
   truck: 'assets/images/export-truck-vegetables.jpg',
   pepper: 'assets/images/farmer-pepper-field.jpg',
+  fieldSunrise: 'assets/images/field-sunrise.jpg',
   tomates: 'assets/images/products/tomates.jpg',
   plantains: 'assets/images/products/plantains.jpg',
   piment: 'assets/images/products/piment.jpg',
@@ -185,7 +202,7 @@ const blogPosts = [
   },
   {
     id: 3, title: 'Irrigation goutte à goutte : le guide complet', excerpt: 'Dimensionnement, coût réel, entretien : comment installer un système goutte à goutte adapté à une parcelle de 1 à 5 ha.',
-    date: '5 mai 2026', category: 'Technique', img: IMG.cassava, author: 'Ing. Samuel A.',
+    date: '5 mai 2026', category: 'Technique', img: IMG.fieldSunrise, author: 'Ing. Samuel A.',
     body: [
       'Le goutte à goutte apporte l’eau au pied du plant, au goutte-à-goutte, sans mouiller le feuillage. Résultat : jusqu’à 60 % d’eau économisée et une forte baisse des maladies foliaires.',
       'Comptez un débit de 2 à 4 litres par heure et par goutteur, un écartement adapté à la culture (30 cm en maraîchage, 60 cm en bananier) et un filtre à sable en tête de réseau.',
@@ -283,6 +300,11 @@ let currentUser = store.get('agrilink_user', null);
 let mapInstance = null;
 let compareChart = null;
 let marketFilter = { q: '', region: '', cat: '' };
+/* Position de l'utilisateur détectée via navigator.geolocation (persistée). */
+let geoState = store.get('agrilink_geo', null);
+let geoMap = null;
+let pendingProjectFile = null;
+let deferredInstallPrompt = null;
 
 /* -------------------------------------------------------------------------- */
 /*  4. Utilitaires                                                            */
@@ -406,36 +428,46 @@ function renderHome() {
 
   const html = `
     <!-- HERO -->
-    <section class="hero">
+    <section class="hero hero--photo">
+      <div class="hero-bg">
+        <img src="assets/images/hero-field.jpg"
+             srcset="assets/images/hero-field-960.jpg 960w, assets/images/hero-field.jpg 1920w"
+             sizes="100vw"
+             alt="Agricultrices récoltant le manioc dans un champ verdoyant" width="1920" height="1080"
+             fetchpriority="high" decoding="async">
+      </div>
       <div class="container hero-inner">
         <div class="hero-copy">
           <span class="eyebrow">Marketplace agricole · Cameroun</span>
           <h1>Vendez votre récolte et achetez <span class="hl">au juste prix</span>, partout au Cameroun</h1>
-          <p class="hero-lead">AGRILINK relie producteurs, coopératives, acheteurs et transporteurs. Produits frais traçables, intrants certifiés, paiement Mobile Money et livraison suivie — sur une seule plateforme.</p>
+          <p class="hero-lead">AGRILINK relie producteurs, coopératives, acheteurs et transporteurs. Produits frais traçables, intrants certifiés, paiement Mobile Money et livraison dans les 10 régions.</p>
           <div class="hero-actions">
-            <a class="btn btn-primary btn-lg" href="#/marketplace" data-tab="marketplace">${icon('fa-store')} Explorer le marché</a>
+            <a class="btn btn-gold btn-lg" href="#/marketplace" data-tab="marketplace">${icon('fa-store')} Explorer le marché</a>
             <button type="button" class="btn btn-ghost btn-lg" onclick="APP.openVendorForm()">${icon('fa-seedling')} Devenir vendeur</button>
+          </div>
+          <div class="hero-actions" style="margin-top:12px">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="APP.locate({ go: true })">
+              ${icon('fa-location-dot')} Voir les produits près de chez moi
+            </button>
           </div>
           <div class="hero-stats">
             <div class="stat"><strong data-count="2500" data-suffix="+">2 500+</strong><span>producteurs actifs</span></div>
             <div class="stat"><strong data-count="10">10</strong><span>régions couvertes</span></div>
-            <div class="stat"><strong data-count="48" data-suffix=" h">48 h</strong><span>délai de livraison</span></div>
+            <div class="stat"><strong>24–72 h</strong><span>délai de livraison</span></div>
           </div>
         </div>
-        <div class="hero-media">
-          <div class="hero-frame">
-            <img src="${IMG.hero}" alt="Agriculteur dans son champ de légumes au lever du soleil" width="716" height="402" fetchpriority="high" decoding="async">
+        <div class="hero-side">
+          <div class="hero-glass">
+            <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+            <div><strong>Produits près de vous</strong><span>Détection de votre région en un clic</span></div>
           </div>
-          <div class="float-card float-card--tl">
-            <span class="fc-icon">${icon('fa-shield-halved')}</span>
-            <div><strong>Vendeurs vérifiés</strong><small>Ferme &amp; identité contrôlées</small></div>
+          <div class="hero-glass">
+            <i class="fa-solid fa-truck-fast" aria-hidden="true"></i>
+            <div><strong>Livraison 24–72 h</strong><span>Partout au Cameroun, selon la région</span></div>
           </div>
-          <div class="float-card float-card--br">
-            <img src="${IMG.pepper}" alt="" aria-hidden="true" loading="lazy">
-            <div>
-              <strong>Awa · Productrice</strong>
-              <small><span class="stars">★★★★★</span> 4,9/5 · 132 ventes</small>
-            </div>
+          <div class="hero-glass">
+            <img class="hero-avatar" src="${IMG.vendor}" alt="" aria-hidden="true" loading="lazy">
+            <div><strong>Awa · Productrice</strong><span><span class="stars">★★★★★</span> 4,9/5 · 132 ventes</span></div>
           </div>
         </div>
       </div>
@@ -445,7 +477,7 @@ function renderHome() {
     <div class="trust-strip">
       <div class="container trust-inner">
         <span class="trust-item">${icon('fa-shield-halved')}<span>Paiement sécurisé<small>Mobile Money &amp; carte</small></span></span>
-        <span class="trust-item">${icon('fa-truck-fast')}<span>Livraison 48 h<small>Douala · Yaoundé · Bafoussam</small></span></span>
+        <span class="trust-item">${icon('fa-truck-fast')}<span>Livraison 24–72 h<small>Partout au Cameroun</small></span></span>
         <span class="trust-item">${icon('fa-certificate')}<span>Intrants certifiés<small>Distributeurs agréés</small></span></span>
         <span class="trust-item">${icon('fa-headset')}<span>Support 7j/7<small>WhatsApp &amp; téléphone</small></span></span>
         <span class="trust-item">${icon('fa-rotate-left')}<span>Satisfait ou remplacé<small>Litige traité en 72 h</small></span></span>
@@ -675,6 +707,36 @@ function renderHome() {
       </div>
     </section>
 
+    <!-- INSTALLATION PWA -->
+    <section class="install-block">
+      <div class="container install-inner">
+        <div class="install-copy">
+          <span class="eyebrow">Application mobile</span>
+          <h2>Emportez AGRILINK au champ</h2>
+          <p>Installez l’application en quelques secondes : accès rapide depuis l’écran d’accueil, consultation hors ligne et alertes de prix. Aucun magasin d’applications nécessaire.</p>
+          <div class="install-steps">
+            <div class="install-step"><b>1</b><span>Ouvrez cette page sur votre téléphone (ou scannez le QR code).</span></div>
+            <div class="install-step"><b>2</b><span>Appuyez sur <strong>Installer l’application</strong> dans le bandeau, ou sur le menu du navigateur.</span></div>
+            <div class="install-step"><b>3</b><span>Sur iPhone : <strong>Partager</strong> puis <strong>« Sur l’écran d’accueil »</strong>.</span></div>
+          </div>
+          <div class="install-actions">
+            <button type="button" class="btn btn-gold" onclick="APP.installApp()">${icon('fa-download')} Installer l’application</button>
+            <button type="button" class="btn btn-ghost" style="color:#fff;border-color:rgba(255,255,255,.38)" onclick="APP.showIosGuide()">${icon('fa-apple')} Guide iPhone</button>
+          </div>
+        </div>
+        <div class="install-qr">
+          <img src="assets/images/logo-full.png" alt="" class="brand-mini" width="120" height="110" loading="lazy" aria-hidden="true">
+          <div id="installQr"></div>
+          <strong>Scannez avec votre téléphone</strong>
+          <p>Visez le code avec l’appareil photo pour ouvrir AGRILINK sur mobile.</p>
+          <div class="install-platforms">
+            <span>${icon('fa-android')} Android</span>
+            <span>${icon('fa-apple')} iPhone</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- NEWSLETTER -->
     <section class="cta-wrap">
       <div class="container">
@@ -711,19 +773,20 @@ function renderHome() {
     </div>`;
 
   document.getElementById('mainContent').innerHTML = html;
+  initInstallQr();
 }
 
 /* -------------------------------------------------------------------------- */
 /*  7. Marketplace                                                            */
 /* -------------------------------------------------------------------------- */
 function renderMarketplace() {
-  const regions = [...new Set(products.map(p => p.region))].sort();
   const cats = [...new Map(products.map(p => [p.cat, p.catLabel])).entries()];
+  const regionLabel = marketFilter.region || 'Toutes les régions';
 
   document.getElementById('mainContent').innerHTML = `
     ${pageHero({
       title: 'La marketplace agricole du Cameroun',
-      subtitle: 'Produits frais, céréales, tubercules et cacao : achetez directement auprès de producteurs et coopératives vérifiés.',
+      subtitle: 'Produits frais, céréales, tubercules et cacao : achetez directement auprès de producteurs et coopératives vérifiés, dans les 10 régions.',
       image: IMG.marketGrid, crumb: 'Marketplace', eyebrow: 'Catalogue'
     })}
     <section class="section section--tight">
@@ -737,17 +800,23 @@ function renderMarketplace() {
           <label class="sr-only" for="regionFilter">Filtrer par région</label>
           <select id="regionFilter">
             <option value="">Toutes les régions</option>
-            ${regions.map(r => `<option value="${r}" ${marketFilter.region === r ? 'selected' : ''}>${r}</option>`).join('')}
+            ${REGION_NAMES.map(r => `<option value="${r}" ${marketFilter.region === r ? 'selected' : ''}>${r}</option>`).join('')}
           </select>
           <label class="sr-only" for="sortSelect">Trier les produits</label>
           <select id="sortSelect">
             <option value="default">Tri : pertinence</option>
+            ${geoState ? `<option value="nearby" ${geoState.sort !== 'default' ? 'selected' : ''}>Proximité</option>` : ''}
             <option value="price-asc">Prix croissant</option>
             <option value="price-desc">Prix décroissant</option>
             <option value="rating">Mieux notés</option>
           </select>
+          <button type="button" class="btn btn-outline" onclick="APP.locate()">
+            ${icon('fa-location-crosshairs')} Me localiser
+          </button>
           <button type="button" class="btn btn-whatsapp" onclick="APP.shareMarket('237671355725')">${icon('fa-brands fa-whatsapp')} Partager</button>
         </div>
+
+        <div id="geoPanel"></div>
 
         <div class="chips" style="margin-bottom:22px">
           <button type="button" class="chip ${marketFilter.cat === '' ? 'is-active' : ''}" data-cat-filter="">Tous les produits</button>
@@ -756,7 +825,7 @@ function renderMarketplace() {
 
         <div class="panel-head" style="margin-bottom:16px">
           <div><h2 style="font-size:1.15rem" id="resultCount">${products.length} produits disponibles</h2></div>
-          <span class="form-note">${icon('fa-shield-halved')} Prix contrôlés chaque semaine par nos équipes</span>
+          <span class="form-note">${icon('fa-shield-halved')} Prix contrôlés chaque semaine · ${regionLabel}</span>
         </div>
         <div class="product-grid" id="productGrid"></div>
       </div>
@@ -786,6 +855,7 @@ function renderMarketplace() {
 
   filterProducts();
   wireMarketplace();
+  renderGeoPanel();
   initReveal();
   setActiveNav('marketplace');
 }
@@ -833,15 +903,24 @@ function filterProducts() {
     return matchQ && matchRegion && matchCat;
   });
 
-  if (sortBy === 'price-asc') list = list.slice().sort((a, b) => a.price - b.price);
-  if (sortBy === 'price-desc') list = list.slice().sort((a, b) => b.price - a.price);
-  if (sortBy === 'rating') list = list.slice().sort((a, b) => b.rating - a.rating);
+  if (sortBy === 'nearby' && geoState) {
+    list = list.slice().sort((a, b) => distanceToUser(a) - distanceToUser(b));
+  } else if (sortBy === 'price-asc') {
+    list = list.slice().sort((a, b) => a.price - b.price);
+  } else if (sortBy === 'price-desc') {
+    list = list.slice().sort((a, b) => b.price - a.price);
+  } else if (sortBy === 'rating') {
+    list = list.slice().sort((a, b) => b.rating - a.rating);
+  }
 
   const grid = document.getElementById('productGrid');
   const count = document.getElementById('resultCount');
   if (!grid) return;
 
-  if (count) count.textContent = `${list.length} produit${list.length > 1 ? 's' : ''} disponible${list.length > 1 ? 's' : ''}`;
+  if (count) {
+    const suffix = marketFilter.region ? ` · ${marketFilter.region}` : '';
+    count.textContent = `${list.length} produit${list.length > 1 ? 's' : ''} disponible${list.length > 1 ? 's' : ''}${suffix}`;
+  }
 
   grid.innerHTML = list.length
     ? list.map(productCard).join('')
@@ -852,6 +931,149 @@ function filterProducts() {
          <button type="button" class="btn btn-outline" onclick="APP.resetFilters()">Réinitialiser les filtres</button>
        </div>`;
   initReveal();
+}
+
+/* -------------------------------------------------------------------------- */
+/*  7 bis. Géolocalisation & proximité                                        */
+/* -------------------------------------------------------------------------- */
+function distanceKm(lat1, lng1, lat2, lng2) {
+  const R = 6371;
+  const toRad = d => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+function distanceToUser(product) {
+  if (!geoState || !product.lat || !product.lng) return Infinity;
+  return distanceKm(geoState.lat, geoState.lng, product.lat, product.lng);
+}
+
+function nearestRegion(lat, lng) {
+  return REGIONS.reduce((best, region) => {
+    const d = distanceKm(lat, lng, region.lat, region.lng);
+    return !best || d < best.distance ? { ...region, distance: d } : best;
+  }, null);
+}
+
+function locate(opts = {}) {
+  if (!('geolocation' in navigator)) {
+    toast('La géolocalisation n’est pas disponible sur cet appareil.', 'error');
+    return;
+  }
+  toast('Recherche de votre position…', 'info');
+  navigator.geolocation.getCurrentPosition(
+    position => {
+      const { latitude: lat, longitude: lng, accuracy } = position.coords;
+      const near = nearestRegion(lat, lng);
+      geoState = {
+        lat, lng,
+        accuracy: Math.round(accuracy || 0),
+        region: near.name,
+        distance: Math.round(near.distance),
+        sort: 'nearby',
+        at: Date.now()
+      };
+      store.set('agrilink_geo', geoState);
+      marketFilter.region = near.name;
+      toast(`Position détectée : région ${near.name} (à ~${Math.round(near.distance)} km).`);
+      if (opts.go || currentRoute !== 'marketplace') {
+        loadModule('marketplace');
+      } else {
+        const regionSelect = document.getElementById('regionFilter');
+        if (regionSelect) regionSelect.value = near.name;
+        renderGeoPanel();
+        filterProducts();
+        scrollToTopSoft();
+      }
+    },
+    error => {
+      const messages = {
+        1: 'Localisation refusée. Autorisez l’accès à votre position dans les réglages du navigateur.',
+        2: 'Position indisponible. Vérifiez votre connexion ou réessayez.',
+        3: 'La localisation prend trop de temps. Réessayez dans un instant.'
+      };
+      toast(messages[error.code] || 'Impossible de vous localiser.', 'error');
+    },
+    { enableHighAccuracy: false, timeout: 9000, maximumAge: 300000 }
+  );
+}
+
+function clearGeo() {
+  geoState = null;
+  marketFilter.region = '';
+  try { localStorage.removeItem('agrilink_geo'); } catch (e) {}
+  const regionSelect = document.getElementById('regionFilter');
+  if (regionSelect) regionSelect.value = '';
+  renderGeoPanel();
+  filterProducts();
+  toast('Filtre de proximité désactivé. Toutes les régions sont affichées.', 'info');
+}
+
+function renderGeoPanel() {
+  const panel = document.getElementById('geoPanel');
+  if (!panel) return;
+  if (geoMap) { geoMap.remove(); geoMap = null; }
+  if (!geoState) { panel.innerHTML = ''; return; }
+
+  const nearby = products
+    .filter(p => p.lat)
+    .map(p => ({ ...p, distance: distanceToUser(p) }))
+    .sort((a, b) => a.distance - b.distance)
+    .slice(0, 4);
+
+  panel.innerHTML = `
+    <div class="geo-banner">
+      ${icon('fa-location-crosshairs')}
+      <div>
+        <strong>Autour de ${esc(geoState.region)}</strong>
+        <span>Position détectée à ~${geoState.distance} km du centre de la région · ${nearby.length} vendeur${nearby.length > 1 ? 's' : ''} à proximité</span>
+      </div>
+      <div class="geo-actions">
+        <a class="btn btn-ghost btn-sm" href="#/map" data-tab="map">${icon('fa-map-location-dot')} Voir la carte</a>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="APP.clearGeo()">${icon('fa-xmark')} Tout le Cameroun</button>
+      </div>
+    </div>
+    <div class="geo-layout">
+      <div class="geo-panel">
+        <h3>Vendeurs les plus proches</h3>
+        <p>Triés par distance réelle à partir de votre position.</p>
+        <div class="geo-list">
+          ${nearby.map(p => `
+            <div class="geo-list-item" onclick="APP.viewProduct(${p.id})" role="button" tabindex="0"
+                 onkeydown="if(event.key==='Enter'){APP.viewProduct(${p.id})}">
+              ${p.img ? `<img src="${p.img}" alt="" aria-hidden="true" loading="lazy">` : `<div style="width:38px;height:38px;display:grid;place-items:center;background:var(--brand-100);border-radius:8px;color:var(--brand-700)">${icon(p.icon)}</div>`}
+              <div><strong>${p.name}</strong><span>${p.seller} · ${p.region}</span></div>
+              <span class="geo-distance">${p.distance < 1 ? 'moins d’1 km' : Math.round(p.distance) + ' km'}</span>
+            </div>`).join('')}
+        </div>
+      </div>
+      <div class="geo-panel">
+        <h3>Votre zone</h3>
+        <p>Votre position et les vendeurs les plus proches.</p>
+        <div id="geoMiniMap"></div>
+      </div>
+    </div>`;
+
+  if (typeof L !== 'undefined') {
+    const map = L.map('geoMiniMap', { scrollWheelZoom: false, attributionControl: false }).setView([geoState.lat, geoState.lng], 7);
+    geoMap = map;
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
+    }).addTo(map);
+    L.circleMarker([geoState.lat, geoState.lng], {
+      radius: 8, color: '#fff', weight: 3, fillColor: '#218a63', fillOpacity: 1
+    }).addTo(map).bindPopup('Vous êtes ici');
+    const bounds = [[geoState.lat, geoState.lng]];
+    nearby.forEach(p => {
+      bounds.push([p.lat, p.lng]);
+      L.marker([p.lat, p.lng]).addTo(map).bindPopup(`<b>${p.name}</b><br>${p.seller} · ${p.region}<br>${money(p.price)} / ${p.unit}`);
+    });
+    map.fitBounds(bounds, { padding: [26, 26], maxZoom: 9 });
+    setTimeout(() => map.invalidateSize(), 120);
+  }
 }
 
 function resetFilters() {
@@ -895,7 +1117,7 @@ function viewProduct(id) {
         <button type="button" class="btn btn-primary" onclick="APP.addToCart(${p.id}); APP.closeModal()">${icon('fa-basket-shopping')} Ajouter au panier</button>
         <button type="button" class="btn btn-whatsapp" onclick="APP.orderWhatsApp(${p.id})">${icon('fa-brands fa-whatsapp')} Commander</button>
       </div>
-      <p class="form-note">${icon('fa-truck-fast')} Livraison estimée à 48 h · ${icon('fa-rotate-left')} remboursé si non conforme</p>
+      <p class="form-note">${icon('fa-truck-fast')} Livraison 24–72 h selon la région · ${icon('fa-rotate-left')} remboursé si non conforme</p>
       <div style="display:flex;align-items:center;gap:14px;margin-top:18px;padding-top:16px;border-top:1px solid var(--line-soft)">
         <div id="productQRCodeDetail"></div>
         <p class="form-note" style="margin:0">Scannez pour retrouver cette fiche produit. Chaque lot est tracé jusqu’à la parcelle.</p>
@@ -1001,7 +1223,7 @@ function renderFinance() {
   document.getElementById('mainContent').innerHTML = `
     ${pageHero({
       title: 'Financement de projets agricoles',
-      subtitle: 'Présentez votre projet à des investisseurs et institutions partenaires, ou investissez dans l’agriculture camerounaise.',
+      subtitle: 'Présentez votre projet directement sur la plateforme : notre équipe étudie chaque dossier et revient vers vous par email sous 48 h.',
       image: IMG.harvest, crumb: 'Financement', eyebrow: 'Investissement'
     })}
     <section class="section section--tight">
@@ -1009,49 +1231,118 @@ function renderFinance() {
         <div class="mini-stat"><strong>1,2 Md</strong><span>FCFA mobilisés depuis 2024</span></div>
         <div class="mini-stat"><strong>47</strong><span>projets financés</span></div>
         <div class="mini-stat"><strong>22 %</strong><span>rentabilité moyenne</span></div>
-        <div class="mini-stat"><strong>36 mois</strong><span>durée moyenne d’un prêt</span></div>
+        <div class="mini-stat"><strong>48 h</strong><span>délai d’étude d’un dossier</span></div>
       </div>
     </section>
 
     <section class="section" style="padding-top:0">
-      <div class="container split">
-        <div class="split-copy">
-          <span class="eyebrow">Porteur de projet</span>
-          <h2>Soumettez votre dossier en 5 minutes</h2>
-          <p>Un conseiller vous rappelle sous 48 h pour structurer votre demande : plan d’affaires, garanties et calendrier de remboursement.</p>
-          <form id="projectForm" novalidate>
-            <div class="form-group">
-              <label for="projectName">Nom du projet</label>
-              <input type="text" id="projectName" placeholder="Ex. Pépinière d’avocatiers à Foumbot" required>
+      <div class="container">
+        <div class="finance-grid">
+          <div class="panel">
+            <span class="eyebrow">Porteur de projet</span>
+            <h2 style="margin:10px 0 8px;font-size:1.5rem">Soumettez votre dossier de financement</h2>
+            <p class="form-note" style="margin-bottom:18px">Aucun frais de dossier. Votre demande est enregistrée sur la plateforme et traitée par notre équipe.</p>
+
+            <div id="projectFormWrap">
+              <form id="projectForm" novalidate>
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label for="projectName">Nom et prénom du porteur *</label>
+                    <input type="text" id="projectName" placeholder="Ex. Guy Fotso" autocomplete="name" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="projectEmail">Adresse email *</label>
+                    <input type="email" id="projectEmail" placeholder="vous@exemple.com" autocomplete="email" required>
+                  </div>
+                </div>
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label for="projectPhone">Téléphone / WhatsApp</label>
+                    <input type="tel" id="projectPhone" placeholder="6XX XXX XXX" autocomplete="tel">
+                  </div>
+                  <div class="form-group">
+                    <label for="projectRegion">Région du projet *</label>
+                    <select id="projectRegion" required>
+                      ${REGION_NAMES.map(r => `<option ${r === ((geoState && geoState.region) || 'Centre') ? 'selected' : ''}>${r}</option>`).join('')}
+                    </select>
+                  </div>
+                </div>
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label for="projectAmount">Montant souhaité (FCFA) *</label>
+                    <input type="number" id="projectAmount" placeholder="Ex. 2500000" min="50000" step="50000" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="projectType">Type de projet</label>
+                    <select id="projectType">
+                      <option>Production végétale</option>
+                      <option>Élevage / aviculture</option>
+                      <option>Transformation</option>
+                      <option>Matériel &amp; mécanisation</option>
+                      <option>Irrigation</option>
+                      <option>Stockage / logistique</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="projectDesc">Description du projet *</label>
+                  <textarea id="projectDesc" rows="5" placeholder="Culture, surface, expérience, débouchés, garanties, calendrier de remboursement…" required></textarea>
+                  <p class="hint">20 caractères minimum. Plus votre description est précise, plus l’étude est rapide.</p>
+                </div>
+                <div class="form-group">
+                  <label>Pièce jointe</label>
+                  <label class="upload-zone" id="uploadZone" for="projectFile">
+                    <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>
+                    <strong>Ajouter un document</strong>
+                    <span>Business plan, titre foncier, devis… (PDF, JPG ou PNG · 5 Mo max.)</span>
+                    <input type="file" id="projectFile" accept=".pdf,.jpg,.jpeg,.png" onchange="APP.onProjectFile(this)">
+                  </label>
+                  <div id="uploadFile"></div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">${icon('fa-paper-plane')} Soumettre mon projet</button>
+                <p class="form-note" style="margin-top:10px">${icon('fa-lock')} Données confidentielles, utilisées uniquement pour l’étude de votre dossier.</p>
+              </form>
             </div>
-            <div class="form-grid">
-              <div class="form-group">
-                <label for="projectBudget">Budget nécessaire (FCFA)</label>
-                <input type="number" id="projectBudget" placeholder="Ex. 2500000" min="50000" step="50000" required>
-              </div>
-              <div class="form-group">
-                <label for="projectRegion">Région</label>
-                <select id="projectRegion">
-                  <option>Centre</option><option>Littoral</option><option>Ouest</option><option>Est</option>
-                  <option>Sud</option><option>Nord</option><option>Adamaoua</option><option>Extrême-Nord</option>
-                </select>
-              </div>
+
+            <div id="projectSuccess" hidden></div>
+          </div>
+
+          <aside class="finance-side">
+            <div class="finance-note">
+              <strong>${icon('fa-list-check')} Pièces qui accélèrent l’étude</strong>
+              <ul>
+                <li>${icon('fa-check')}<span>Pièce d’identité du porteur</span></li>
+                <li>${icon('fa-check')}<span>Justificatif d’exploitation ou titre foncier</span></li>
+                <li>${icon('fa-check')}<span>Devis matériel ou semences</span></li>
+                <li>${icon('fa-check')}<span>Plan d’affaires simplifié</span></li>
+              </ul>
             </div>
-            <div class="form-group">
-              <label for="projectDesc">Description du projet</label>
-              <textarea id="projectDesc" rows="4" placeholder="Culture, surface, expérience, débouchés, garanties…"></textarea>
+            <div class="finance-note" style="background:var(--success-bg);border-color:var(--brand-200)">
+              <strong>${icon('fa-clock')} Et ensuite ?</strong>
+              <p style="margin-top:6px">Votre dossier est enregistré et transmis à notre comité. Vous recevez un email de confirmation immédiatement, puis une réponse sous 48 h ouvrées.</p>
             </div>
-            <button type="submit" class="btn btn-primary">${icon('fa-paper-plane')} Soumettre mon projet</button>
-            <p class="form-note" style="margin-top:10px">${icon('fa-lock')} Vos informations restent confidentielles et ne sont jamais revendues.</p>
-          </form>
-        </div>
-        <div class="split-media">
-          <div class="split-img"><img src="${IMG.tractor}" alt="Tracteur labourant un champ avec des villageois" loading="lazy" decoding="async"></div>
+            <div class="panel" style="padding:0;overflow:hidden">
+              <img src="${IMG.tractor}" alt="Tracteur labourant un champ avec des villageois" loading="lazy" decoding="async" style="width:100%;aspect-ratio:16/10;object-fit:cover">
+            </div>
+          </aside>
         </div>
       </div>
     </section>
 
-    <section class="section section--alt">
+    <section class="section section--alt" id="myProjectsSection" hidden>
+      <div class="container">
+        <div class="section-head section-head--split">
+          <div>
+            <span class="eyebrow">Suivi</span>
+            <h2>Mes projets soumis</h2>
+            <p>Retrouvez ici les dossiers envoyés depuis cet appareil.</p>
+          </div>
+        </div>
+        <div id="myProjectsList" style="display:grid;gap:10px"></div>
+      </div>
+    </section>
+
+    <section class="section section--alt" style="background:var(--surface)">
       <div class="container">
         <div class="section-head section-head--split">
           <div>
@@ -1085,20 +1376,162 @@ function renderFinance() {
     </section>`;
   initReveal();
   setActiveNav('finance');
+  pendingProjectFile = null;
   const form = document.getElementById('projectForm');
   if (form) form.addEventListener('submit', submitProject);
+  renderMyProjects();
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Financement : stockage local, upload et suivi                             */
+/* -------------------------------------------------------------------------- */
+const PROJECT_KEY = 'agrilink_finance_projects';
+const MAX_FILE_MB = 5;
+
+function getSubmittedProjects() { return store.get(PROJECT_KEY, []); }
+
+function onProjectFile(input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  const allowed = ['application/pdf', 'image/jpeg', 'image/png'];
+  const sizeMb = file.size / (1024 * 1024);
+  if (file.size === 0) {
+    toast('Le fichier sélectionné est vide.', 'error');
+    input.value = '';
+    return;
+  }
+  if (!allowed.includes(file.type)) {
+    toast('Format non accepté : utilisez un PDF, un JPG ou un PNG.', 'error');
+    input.value = '';
+    return;
+  }
+  if (sizeMb > MAX_FILE_MB) {
+    toast(`Fichier trop lourd (${sizeMb.toFixed(1)} Mo). Maximum ${MAX_FILE_MB} Mo.`, 'error');
+    input.value = '';
+    return;
+  }
+  pendingProjectFile = { name: file.name, size: file.size, type: file.type };
+  const box = document.getElementById('uploadFile');
+  if (box) {
+    box.innerHTML = `
+      <div class="upload-file">
+        ${icon('fa-file-lines')}
+        <div><strong>${esc(file.name)}</strong><br><span class="form-note">${(file.size / 1024).toFixed(0)} Ko</span></div>
+        <button type="button" aria-label="Retirer le fichier" onclick="APP.clearProjectFile()">${icon('fa-xmark')}</button>
+      </div>`;
+  }
+  toast('Document ajouté au dossier.');
+}
+
+function clearProjectFile() {
+  pendingProjectFile = null;
+  const input = document.getElementById('projectFile');
+  if (input) input.value = '';
+  const box = document.getElementById('uploadFile');
+  if (box) box.innerHTML = '';
 }
 
 function submitProject(e) {
   e.preventDefault();
   const name = (document.getElementById('projectName').value || '').trim();
-  const budget = (document.getElementById('projectBudget').value || '').trim();
+  const email = (document.getElementById('projectEmail').value || '').trim();
+  const phone = (document.getElementById('projectPhone').value || '').trim();
   const region = document.getElementById('projectRegion').value;
+  const amount = Number(document.getElementById('projectAmount').value || 0);
+  const type = document.getElementById('projectType').value;
   const desc = (document.getElementById('projectDesc').value || '').trim();
-  if (!name || !budget) { toast('Renseignez au minimum le nom et le budget du projet.', 'error'); return; }
-  whatsapp(`📋 NOUVEAU PROJET AGRICOLE\nNom : ${name}\nBudget : ${Number(budget).toLocaleString('fr-FR')} FCFA\nRégion : ${region}\nDescription : ${desc || '—'}`);
-  toast('Projet transmis ! Un conseiller vous contacte sous 48 h.');
-  e.target.reset();
+
+  if (name.length < 2) { toast('Indiquez le nom du porteur de projet.', 'error'); return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { toast('Adresse email invalide : elle servira à vous répondre.', 'error'); return; }
+  if (!REGION_NAMES.includes(region)) { toast('Sélectionnez une région valide.', 'error'); return; }
+  if (!amount || amount < 50000) { toast('Le montant souhaité doit être d’au moins 50 000 FCFA.', 'error'); return; }
+  if (desc.length < 20) { toast('Décrivez votre projet en 20 caractères minimum.', 'error'); return; }
+
+  const now = new Date();
+  const ref = 'AGL-FIN-' + String(now.getFullYear()).slice(-2) + '-' + String(1000 + getSubmittedProjects().length + 1).padStart(3, '0');
+  const project = {
+    id: 'p' + Date.now(),
+    ref,
+    name, email, phone, region,
+    amount,
+    type,
+    desc,
+    fileName: pendingProjectFile ? pendingProjectFile.name : '',
+    fileSize: pendingProjectFile ? pendingProjectFile.size : 0,
+    fileType: pendingProjectFile ? pendingProjectFile.type : '',
+    status: 'En cours d’examen',
+    createdAt: now.toISOString()
+  };
+
+  const list = getSubmittedProjects();
+  list.unshift(project);
+  store.set(PROJECT_KEY, list.slice(0, 30));
+
+  const wrap = document.getElementById('projectFormWrap');
+  const success = document.getElementById('projectSuccess');
+  if (wrap) wrap.hidden = true;
+  if (success) {
+    success.hidden = false;
+    success.innerHTML = `
+      <div class="form-success" role="status">
+        <span class="success-icon">${icon('fa-circle-check')}</span>
+        <h3>Votre projet a bien été soumis à notre équipe.</h3>
+        <p>Vous serez contacté par email à <strong>${esc(email)}</strong> sous 48 h ouvrées. Conservez cette référence pour tout suivi.</p>
+        <span class="success-ref">${ref}</span>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:8px">
+          <button type="button" class="btn btn-primary" onclick="APP.newProject()">Soumettre un autre projet</button>
+          <a class="btn btn-ghost" href="#/marketplace" data-tab="marketplace">Retour au marché</a>
+        </div>
+      </div>`;
+    success.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  pendingProjectFile = null;
+  toast(`Dossier ${ref} enregistré. Confirmation envoyée à ${email}.`);
+  renderMyProjects();
+}
+
+function newProject() {
+  const wrap = document.getElementById('projectFormWrap');
+  const success = document.getElementById('projectSuccess');
+  const form = document.getElementById('projectForm');
+  if (form) form.reset();
+  clearProjectFile();
+  if (success) { success.hidden = true; success.innerHTML = ''; }
+  if (wrap) wrap.hidden = false;
+  const first = document.getElementById('projectName');
+  if (first) first.focus();
+}
+
+function renderMyProjects() {
+  const section = document.getElementById('myProjectsSection');
+  const list = document.getElementById('myProjectsList');
+  if (!section || !list) return;
+  const items = getSubmittedProjects();
+  section.hidden = items.length === 0;
+  if (!items.length) return;
+  list.innerHTML = items.map(p => `
+    <div class="project-item">
+      <div>
+        <h4>${esc(p.name)} · ${esc(p.type)}</h4>
+        <p>${esc(p.region)} · ${money(p.amount)} · déposé le ${new Date(p.createdAt).toLocaleDateString('fr-FR')}</p>
+        <div class="project-meta">
+          <span>${icon('fa-hashtag')} ${esc(p.ref)}</span>
+          <span>${icon('fa-envelope')} ${esc(p.email)}</span>
+          ${p.fileName ? `<span>${icon('fa-paperclip')} ${esc(p.fileName)}</span>` : ''}
+        </div>
+      </div>
+      <div style="display:grid;gap:6px;justify-items:end">
+        <span class="badge badge--info">${esc(p.status)}</span>
+        <button type="button" onclick="APP.deleteProject('${p.id}')">${icon('fa-trash-can')} Retirer</button>
+      </div>
+    </div>`).join('');
+}
+
+function deleteProject(id) {
+  const list = getSubmittedProjects().filter(p => p.id !== id);
+  store.set(PROJECT_KEY, list);
+  renderMyProjects();
+  toast('Projet retiré de votre liste.', 'info');
 }
 
 function invest(id) {
@@ -1282,7 +1715,7 @@ function renderSupport() {
             </details>
             <details class="faq-item">
               <summary>Livrez-vous en dehors de Douala et Yaoundé ? ${icon('fa-plus')}</summary>
-              <p>Oui, par groupage vers les chefs-lieux des 10 régions. Comptez 48 h pour Douala/Yaoundé/Bafoussam et 72 à 96 h pour les zones plus éloignées.</p>
+              <p>Oui. Nous livrons dans les 10 régions du Cameroun par groupage : 24 à 48 h pour Douala, Yaoundé et Bafoussam, 48 à 72 h pour les autres chefs-lieux. Le délai exact est confirmé avant la commande.</p>
             </details>
             <details class="faq-item">
               <summary>Puis-je commander en gros pour un restaurant ? ${icon('fa-plus')}</summary>
@@ -1483,7 +1916,7 @@ function checkout() {
 
   whatsapp(`🛒 NOUVELLE COMMANDE ${orderId}\n${lines}\nSous-total : ${money(subtotal)}\nLivraison : ${fee ? money(fee) : 'offerte'}\nTotal : ${money(total)} (${label})\nTéléphone : ${phone}\nAdresse : ${address}`);
   toast(`Commande ${orderId} enregistrée ! Confirmation par SMS au ${phone}.`);
-  toast(`${label} · ${money(total)} — livraison prévue sous 48 h.`, 'info');
+  toast(`${label} · ${money(total)} — livraison prévue sous 24 à 72 h selon votre région.`, 'info');
   cart = [];
   updateCartUI();
   setTimeout(() => loadModule('marketplace'), 2200);
@@ -2063,8 +2496,9 @@ function renderMap() {
   if (mapInstance) { mapInstance.remove(); mapInstance = null; }
   const map = L.map('map', { scrollWheelZoom: false }).setView([4.6, 11.5], 6);
   mapInstance = map;
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-    attribution: '&copy; OpenStreetMap &copy; CARTO', maxZoom: 19
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+    maxZoom: 19
   }).addTo(map);
 
   products.filter(p => p.lat).forEach(p => {
@@ -2097,14 +2531,31 @@ function flyTo(id) {
 function locateMe() {
   if (!navigator.geolocation) { toast('La géolocalisation n’est pas disponible sur cet appareil.', 'error'); return; }
   navigator.geolocation.getCurrentPosition(pos => {
-    if (!mapInstance) return;
     const { latitude: lat, longitude: lng } = pos.coords;
-    mapInstance.setView([lat, lng], 12);
-    L.circleMarker([lat, lng], { radius: 8, color: '#fff', weight: 3, fillColor: '#218a63', fillOpacity: 1 })
-      .addTo(mapInstance).bindPopup('Vous êtes ici').openPopup();
-    const nearby = products.filter(p => p.lat && Math.hypot(p.lat - lat, p.lng - lng) < 1.2);
-    toast(nearby.length ? `${nearby.length} vendeur(s) à proximité.` : 'Aucun vendeur dans un rayon de 120 km.', 'info');
-  }, () => toast('Impossible d’obtenir votre position.', 'error'), { timeout: 8000 });
+    const near = nearestRegion(lat, lng);
+    geoState = {
+      lat, lng, region: near.name, distance: Math.round(near.distance),
+      accuracy: Math.round(pos.coords.accuracy || 0), sort: 'nearby', at: Date.now()
+    };
+    store.set('agrilink_geo', geoState);
+    if (mapInstance) {
+      mapInstance.setView([lat, lng], 9);
+      L.circleMarker([lat, lng], { radius: 8, color: '#fff', weight: 3, fillColor: '#218a63', fillOpacity: 1 })
+        .addTo(mapInstance).bindPopup(`Vous êtes ici — région ${near.name}`).openPopup();
+      products
+        .filter(p => p.lat && distanceKm(lat, lng, p.lat, p.lng) < 120)
+        .slice(0, 5)
+        .forEach(p => L.marker([p.lat, p.lng]).addTo(mapInstance));
+    }
+    toast(`Région détectée : ${near.name}. Les produits proches sont prioritaires sur la marketplace.`, 'info');
+  }, error => {
+    const messages = {
+      1: 'Localisation refusée. Autorisez l’accès dans les réglages du navigateur.',
+      2: 'Position indisponible pour le moment.',
+      3: 'La localisation prend trop de temps.'
+    };
+    toast(messages[error.code] || 'Impossible d’obtenir votre position.', 'error');
+  }, { enableHighAccuracy: false, timeout: 9000, maximumAge: 300000 });
 }
 
 /* -------------------------------------------------------------------------- */
@@ -2233,7 +2684,7 @@ function openVendorForm() {
       </div>
       <div class="form-grid">
         <div class="form-group"><label for="vendorRegion">Région</label>
-          <select id="vendorRegion"><option>Centre</option><option>Littoral</option><option>Ouest</option><option>Est</option><option>Sud</option><option>Nord</option><option>Adamaoua</option><option>Extrême-Nord</option><option>Nord-Ouest</option><option>Sud-Ouest</option></select>
+          <select id="vendorRegion">${REGION_NAMES.map(r => `<option ${r === ((geoState && geoState.region) || 'Centre') ? 'selected' : ''}>${r}</option>`).join('')}</select>
         </div>
         <div class="form-group"><label for="vendorFarm">Nom de l’exploitation</label><input type="text" id="vendorFarm" placeholder="Ferme, coopérative…"></div>
       </div>
@@ -2566,26 +3017,154 @@ function autoReply(msg) {
   return 'Merci pour votre message ! Un conseiller vous répond ici ou sur WhatsApp au +237 671 355 725.';
 }
 
-function initPWA() {
-  const banner = document.getElementById('installBanner');
-  let deferred = null;
+/* -------------------------------------------------------------------------- */
+/* 21 bis. Installation PWA (Android / iOS / desktop)                         */
+/* -------------------------------------------------------------------------- */
+function isStandalone() {
+  return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+    window.navigator.standalone === true;
+}
+
+function isIOS() {
+  const ua = navigator.userAgent || '';
+  const iOSDevice = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const webkit = /WebKit/.test(ua);
+  const notChrome = !/CriOS|FxiOS|EdgiOS/.test(ua);
+  return iOSDevice && webkit && notChrome;
+}
+
+function installBarDismissed() {
+  const at = Number(localStorage.getItem('agrilink_install_dismissed') || 0);
+  return at && Date.now() - at < 7 * 24 * 3600 * 1000;
+}
+
+function showInstallBar() {
+  const bar = document.getElementById('installBar');
+  if (!bar || isStandalone() || installBarDismissed()) return;
+  bar.hidden = false;
+  document.body.classList.add('has-install-bar');
+}
+
+function hideInstallBar() {
+  const bar = document.getElementById('installBar');
+  if (bar) bar.hidden = true;
+  document.body.classList.remove('has-install-bar');
+}
+
+function installApp() {
+  if (isStandalone()) {
+    toast('AGRILINK est déjà installé sur cet appareil. Bonne navigation !', 'info');
+    return;
+  }
+  if (deferredInstallPrompt) {
+    deferredInstallPrompt.prompt();
+    deferredInstallPrompt.userChoice.then(choice => {
+      if (choice && choice.outcome === 'accepted') toast('Installation lancée. Retrouvez AGRILINK sur votre écran d’accueil.');
+      deferredInstallPrompt = null;
+      hideInstallBar();
+    }).catch(() => {});
+    return;
+  }
+  if (isIOS()) { showIosGuide(); return; }
+  /* Navigateur sans invitation native (Firefox, Safari macOS, etc.) */
+  openModal(`
+    <h2 id="modalTitle">Installer AGRILINK</h2>
+    <p class="modal-sub">L’application s’ajoute à votre écran d’accueil, sans passer par un magasin.</p>
+    <div class="install-steps">
+      <div class="install-step"><b>1</b><span>Ouvrez le menu de votre navigateur (les trois points ou l’icône de partage).</span></div>
+      <div class="install-step"><b>2</b><span>Choisissez <strong>« Installer l’application »</strong> ou <strong>« Ajouter à l’écran d’accueil »</strong>.</span></div>
+      <div class="install-step"><b>3</b><span>Confirmez : AGRILINK apparaît avec les autres applications.</span></div>
+    </div>
+    <div class="install-platforms">
+      <span>${icon('fa-android')} Android</span><span>${icon('fa-apple')} iPhone / iPad</span><span>${icon('fa-desktop')} Ordinateur</span>
+    </div>`);
+}
+
+function showIosGuide() {
+  openModal(`
+    <h2 id="modalTitle">Installer sur iPhone / iPad</h2>
+    <p class="modal-sub">Safari ne propose pas de bouton d’installation automatique. Voici la marche à suivre :</p>
+    <div class="ios-guide">
+      <div class="ios-illustration" aria-hidden="true">
+        <div class="ios-phone-mock">
+          <div class="ios-page">
+            <img src="assets/images/logo-mark.png" alt="">
+            <span class="ios-line w80"></span>
+            <span class="ios-line w60"></span>
+            <span class="ios-line w70"></span>
+            <span class="ios-line w50"></span>
+          </div>
+          <span class="ios-hint">Touchez ici ${icon('fa-arrow-down')}</span>
+          <div class="ios-toolbar">
+            <i class="fa-solid fa-chevron-left"></i>
+            <i class="fa-solid fa-chevron-right"></i>
+            <i class="fa-solid fa-arrow-up-from-bracket share"></i>
+            <i class="fa-regular fa-bookmark"></i>
+            <i class="fa-regular fa-rectangle-list"></i>
+          </div>
+        </div>
+      </div>
+      <ul class="ios-steps">
+        <li><b>1</b><span>Appuyez sur l’icône <strong>Partager</strong> <i class="fa-solid fa-arrow-up-from-bracket" aria-hidden="true"></i> en bas de Safari (ou en haut sur iPad).</span></li>
+        <li><b>2</b><span>Faites défiler et choisissez <strong>« Sur l’écran d’accueil »</strong>.</span></li>
+        <li><b>3</b><span>Appuyez sur <strong>Ajouter</strong> : l’icône AGRILINK apparaît sur votre écran d’accueil.</span></li>
+      </ul>
+      <p class="ios-note">${icon('fa-circle-info')} Cette option n’existe que dans Safari. Si vous utilisez Chrome sur iPhone, ouvrez d’abord le site dans Safari.</p>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">
+      <button type="button" class="btn btn-primary" onclick="APP.closeModal()">J’ai compris</button>
+      <a class="btn btn-ghost" href="https://wa.me/${CFG.phone}" target="_blank" rel="noopener">Besoin d’aide ?</a>
+    </div>`);
+}
+
+function initInstaller() {
+  const bar = document.getElementById('installBar');
+  const barBtn = document.getElementById('installBarBtn');
+  const barClose = document.getElementById('installBarClose');
+  const mobileBtn = document.getElementById('mobileInstallBtn');
+
   window.addEventListener('beforeinstallprompt', e => {
     e.preventDefault();
-    deferred = e;
-    if (banner) banner.classList.add('is-on');
+    deferredInstallPrompt = e;
+    showInstallBar();
   });
-  if (banner) banner.addEventListener('click', () => {
-    if (!deferred) return;
-    deferred.prompt();
-    deferred.userChoice.finally(() => { banner.classList.remove('is-on'); deferred = null; });
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    hideInstallBar();
+    toast('AGRILINK est installé. Retrouvez l’application sur votre écran d’accueil.');
   });
-  window.addEventListener('appinstalled', () => banner && banner.classList.remove('is-on'));
+
+  if (barBtn) barBtn.addEventListener('click', installApp);
+  if (barClose) {
+    barClose.addEventListener('click', () => {
+      hideInstallBar();
+      try { localStorage.setItem('agrilink_install_dismissed', String(Date.now())); } catch (e) {}
+    });
+  }
+  if (mobileBtn) mobileBtn.addEventListener('click', () => { closeMobileNav(); installApp(); });
+
+  /* iOS et navigateurs sans invitation native : proposer le bandeau après un délai */
+  if (!isStandalone()) {
+    setTimeout(showInstallBar, isIOS() ? 3200 : 5200);
+  }
 
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('sw.js').catch(() => { /* silencieux */ });
     });
   }
+}
+
+function initInstallQr() {
+  const box = document.getElementById('installQr');
+  if (!box || !window.QRCode) return;
+  box.innerHTML = '';
+  new QRCode(box, {
+    text: location.origin + location.pathname + '#/home',
+    width: 148, height: 148,
+    colorDark: '#0f4433', colorLight: '#ffffff'
+  });
 }
 
 function initNetwork() {
@@ -2701,7 +3280,7 @@ function init() {
   initLinks();
   initForms();
   initChat();
-  initPWA();
+  initInstaller();
   initNetwork();
   initQR();
   updateCartUI();
@@ -2709,6 +3288,11 @@ function init() {
 
   const year = document.getElementById('year');
   if (year) year.textContent = new Date().getFullYear();
+
+  /* Position déjà connue ? On privilégie la région de l'utilisateur. */
+  if (geoState && geoState.region && REGION_NAMES.includes(geoState.region)) {
+    marketFilter.region = geoState.region;
+  }
 
   const { name, param } = parseRoute();
   if (name === 'blog' && param) {
@@ -2740,12 +3324,14 @@ window.APP = {
   addToCart, setQty, removeFromCart, checkout, cartWhatsApp, recalcCart, viewProduct,
   orderWhatsApp, orderInput, orderInputs: () => whatsapp('Bonjour AGRILINK, je souhaite un devis pour des intrants (engrais, semences). Voici mes besoins : '),
   requestSoilTest: () => whatsapp('Bonjour AGRILINK, je souhaite un diagnostic de sol. Culture : \nSurface : \nRégion : '),
-  invest, submitProject, trackOrder, requestTransport, shareMarket: (p) => whatsapp('Découvrez AGRILINK, la marketplace agricole du Cameroun : produits frais, intrants certifiés et livraison en 48 h.', p),
+  invest, submitProject, newProject, deleteProject, onProjectFile, clearProjectFile,
+  trackOrder, requestTransport, shareMarket: (p) => whatsapp('Découvrez AGRILINK, la marketplace agricole du Cameroun : produits frais, intrants certifiés et livraison en 24 à 72 h.', p),
   sharePost, supportWhatsApp: () => whatsapp('Bonjour support AGRILINK, j’ai besoin d’aide.'),
   compare, alertFromProduct, removeAlert, clearAlerts,
   setBulk, submitBulk,
   showBlogPost, showForumTopic, newTopic,
-  flyTo, locateMe,
+  flyTo, locateMe, locate, clearGeo,
+  installApp, showIosGuide, hideInstallBar,
   openModal, closeModal, openAuth, logout, openVendorForm, openSearch, quickSearch, showLegal,
   toast, openChat: () => toggleChat(true), resetFilters
 };

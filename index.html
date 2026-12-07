@@ -3,8 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AGRILINK">
 <title>AGRILINK — Marketplace agricole du Cameroun | Intrants, financement &amp; logistique</title>
-<meta name="description" content="AGRILINK connecte producteurs, acheteurs et distributeurs agricoles au Cameroun : produits frais, intrants certifiés, financement de projets, logistique du dernier kilomètre et paiement Mobile Money.">
+<meta name="description" content="AGRILINK connecte producteurs, acheteurs et distributeurs agricoles dans les 10 régions du Cameroun : produits frais, intrants certifiés, financement de projets, logistique (24–72 h) et paiement Mobile Money.">
 <meta name="author" content="AGRILINK">
 <meta name="keywords" content="agriculture Cameroun, marketplace agricole, produits frais, intrants agricoles, engrais, semences, financement agricole, logistique, mobile money, AGRILINK">
 <meta name="robots" content="index, follow">
@@ -29,11 +33,11 @@
 <meta property="og:site_name" content="AGRILINK">
 <meta property="og:locale" content="fr_CM">
 <meta property="og:title" content="AGRILINK — L'agriculture camerounaise connectée">
-<meta property="og:description" content="Achetez et vendez vos produits agricoles en toute confiance : 2 500+ producteurs, 10 régions couvertes, paiement Mobile Money et livraison en 48 h.">
+<meta property="og:description" content="Achetez et vendez vos produits agricoles en toute confiance : 2 500+ producteurs, les 10 régions du Cameroun, paiement Mobile Money et livraison en 24 à 72 h.">
 <meta property="og:image" content="assets/images/og-image.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Champ agricole au lever du soleil au Cameroun">
+<meta property="og:image:alt" content="Agricultrices récoltant le manioc dans un champ verdoyant">
 <meta property="og:url" content="https://agrilink.cm/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="AGRILINK — L'agriculture camerounaise connectée">
@@ -51,7 +55,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com">
-<link rel="preload" as="image" href="assets/images/hero-farm-sunrise.jpg" fetchpriority="high">
+<link rel="preload" as="image" href="assets/images/hero-field.jpg" imagesrcset="assets/images/hero-field-960.jpg 960w, assets/images/hero-field.jpg 1920w" imagesizes="100vw" fetchpriority="high">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" referrerpolicy="no-referrer">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -83,7 +87,7 @@
 <!-- Bandeau d'annonce -->
 <div class="announce" id="announceBar">
   <div class="container announce-inner">
-    <p class="announce-item"><i class="fa-solid fa-truck-fast" aria-hidden="true"></i> Livraison en 48 h à Douala &amp; Yaoundé</p>
+    <p class="announce-item"><i class="fa-solid fa-truck-fast" aria-hidden="true"></i> <span class="announce-long">Livraison partout au Cameroun (24 h à 72 h selon la région)</span><span class="announce-short">Livraison 24–72 h partout au Cameroun</span></p>
     <p class="announce-item"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Vendeurs vérifiés &amp; paiement sécurisé</p>
     <p class="announce-item"><i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i> MTN MoMo &amp; Orange Money</p>
     <a class="announce-phone" href="tel:+237671355725"><i class="fa-solid fa-phone" aria-hidden="true"></i> +237 671 355 725</a>
@@ -96,7 +100,7 @@
       <img src="assets/images/logo-mark.png" alt="Emblème AGRILINK" width="44" height="44" class="brand-mark">
       <span class="brand-text">
         <span class="brand-name">AGRILINK</span>
-        <span class="brand-tag">L'agriculture connectée</span>
+        <span class="brand-tag">Connecter · Produire · Prospérer</span>
       </span>
     </a>
 
@@ -160,6 +164,9 @@
     <a href="#/support" data-tab="support"><i class="fa-solid fa-headset"></i> Aide</a>
   </nav>
   <div class="mobile-nav-foot">
+    <button type="button" class="btn btn-primary btn-block" id="mobileInstallBtn">
+      <i class="fa-solid fa-download"></i> Installer l'application
+    </button>
     <a class="btn btn-whatsapp btn-block" href="https://wa.me/237671355725" target="_blank" rel="noopener">
       <i class="fa-brands fa-whatsapp"></i> Parler à un conseiller
     </a>
@@ -170,8 +177,16 @@
 <div class="offline-banner" id="offlineBanner">
   <i class="fa-solid fa-bolt"></i> Mode hors ligne — vous consultez une version enregistrée
 </div>
-<div class="install-banner" id="installBanner">
-  <i class="fa-solid fa-mobile-screen-button"></i> Installer l'application AGRILINK <i class="fa-solid fa-download"></i>
+
+<!-- Bandeau d'installation PWA (mobile) -->
+<div class="install-bar" id="installBar" hidden>
+  <img src="assets/images/logo-mark.png" alt="" width="34" height="34" class="install-bar-icon">
+  <div class="install-bar-text">
+    <strong>Installer AGRILINK</strong>
+    <span>Accès rapide · fonctionne hors ligne</span>
+  </div>
+  <button type="button" class="btn btn-gold btn-sm" id="installBarBtn">Installer</button>
+  <button type="button" class="install-bar-close" id="installBarClose" aria-label="Masquer le bandeau d'installation">✕</button>
 </div>
 
 <main id="mainContent" tabindex="-1">
@@ -190,12 +205,8 @@
   <div class="container">
     <div class="footer-grid">
       <div class="footer-brand">
-        <a class="brand brand-light" href="#/" data-tab="home">
-          <img src="assets/images/logo-mark.png" alt="AGRILINK" width="48" height="48" loading="lazy" class="brand-mark">
-          <span class="brand-text">
-            <span class="brand-name">AGRILINK</span>
-            <span class="brand-tag">Cameroun · L'agriculture connectée</span>
-          </span>
+        <a class="brand-logo" href="#/" data-tab="home" aria-label="AGRILINK — Connecter, produire, prospérer">
+          <img src="assets/images/logo-full.png" alt="Logo AGRILINK — Connecter, produire, prospérer" width="220" height="201" loading="lazy" decoding="async">
         </a>
         <p class="footer-desc">La première marketplace agricole 100 % camerounaise : produits frais, intrants certifiés, financement, transport et paiement mobile réunis sur une seule plateforme.</p>
         <div class="socials">
@@ -224,6 +235,7 @@
           <li><a href="#/finance" data-tab="finance">Financement de projets</a></li>
           <li><a href="#/logistic" data-tab="logistic">Transport &amp; livraison</a></li>
           <li><a href="#/map" data-tab="map">Carte des producteurs</a></li>
+          <li><a href="#" onclick="installApp(); return false;">Installer l'application</a></li>
           <li><a href="#" onclick="openVendorForm(); return false;">Devenir vendeur</a></li>
           <li><a href="#/blog" data-tab="blog">Blog &amp; conseils</a></li>
           <li><a href="#/forum" data-tab="forum">Forum communautaire</a></li>
